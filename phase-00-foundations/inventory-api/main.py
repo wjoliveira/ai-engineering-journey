@@ -1,50 +1,50 @@
 from src.inventory.models import Device
+from src.inventory.service import Inventory
 
+# Create devices
 router_rj = Device(hostname="router_rj", ip_address="10.0.0.1", vendor="Huawei", model="NE40E")
 router_sp = Device(hostname="router_sp", ip_address="10.0.0.2", vendor="Cisco", model="ASR903")
-"""
-print(f"Initial state:{router_rj}")
-print(f"Initial state:{router_sp}")
+switch_core = Device(hostname="switch_core", ip_address="10.0.0.3", vendor="Juniper", model="EX4300")
+router_sp.set_maintenance()
 
-router_rj.set_maintenance()
-print(f"After maintenance:{router_rj}")
-print(f"After maintenance:{router_sp}")
+# Populate inventory
+inventory = Inventory()
+inventory.add_device(router_rj)
+inventory.add_device(router_sp)
+inventory.add_device(switch_core)
 
-router_sp.deactivate()
-print(f"After deactivation:{router_rj}")
-print(f"After deactivation:{router_sp}")
+# Lookup and filter devices
+print(f"Total devices: {len(inventory)}")
+for device in inventory.list_all():
+    print(f" - {device}")
 
-router_rj.activate()
-router_sp.activate()
-print(f"After reactivation:{router_rj}")
-print(f"After reactivation:{router_sp}")
+print(inventory.find_by_hostname("router_rj"))
+print(inventory.find_by_hostname("nonexistent"))
 
-print(repr(router_rj))
-print(repr(router_sp))
-"""
-print("--- Testing validations ---")
+print(f"Active: {inventory.list_by_status('active')}")
+print(f"Maintenance: {inventory.list_by_status('maintenance')}")
 
-# 1. Hostname empty
+# Test business rule validations
 try:
-    Device(hostname="   ", ip_address="10.0.0.3", vendor="Cisco", model="ASR901")
+    inventory.add_device(Device(hostname="router_rj", ip_address="10.0.0.5", vendor="Huawei", model="NE40E"))
 except ValueError as e:
-    print(f"Blocked empty hostname: {e}")
+    print(f"Error adding device: {e}")
 
-# 2. IP Address not valid
 try:
-    Device(hostname="router_es", ip_address="10.0.0.999", vendor="Cisco", model="ASR901")
+    inventory.add_device(Device(hostname="router_es", ip_address="10.0.0.2", vendor="Cisco", model="ASR901"))
 except ValueError as e:
-    print(f"Blocked not valid ip address: {e}")
+    print(f"Error adding device: {e}")
 
-# 3. Change status direct
 try:
-    router_rj.status = "broken"
-except AttributeError as e:
-    print(f"Blocked direct status change: {e}")
-
-# 4. Set Maintenance in a device inactive
-router_sp.deactivate()
-try:
-    router_sp.set_maintenance()
+    inventory.remove_device("router_mg")
 except ValueError as e:
-    print(f"Blocked set maintenance for inactive device: {e}")
+    print(f"Error removing device: {e}")
+
+try:
+    inventory.list_by_status("broken")
+except ValueError as e:
+    print(f"Error listing devices: {e}")
+
+# Remove device
+inventory.remove_device("router_sp")
+print(f"Devices after removal: {len(inventory)}")
