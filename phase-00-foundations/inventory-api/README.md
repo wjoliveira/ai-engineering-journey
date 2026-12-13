@@ -18,11 +18,11 @@ Core domain layer for a network device inventory system focused on telecom infra
 
 
 
-**Object-Oriented Programming:** `Device` entity with lifecycle methods (`activate`, `set_maintenance`, `deactivate`).
-**Encapsulation & Validation:** `@property` getters and setters protecting `hostname` and `ip_address` (validated via Python's built-in `ipaddress` module), plus a read-only `status`.
-**Composition:** `Inventory` service managing a collection of `Device` instances with uniqueness checks and defensive copies (`.copy()`).
-**Modern Python Typing & Contracts:** `DeviceStatus` (`StrEnum`), `InventorySummary` (`@dataclass`), and full type hints throughout.
-**Custom Exception Hierarchy:** `InventoryError`, `DuplicateDeviceError`, and `DeviceNotFoundError`.
+- **Object-Oriented Programming:** `Device` entity with lifecycle methods (`activate`, `set_maintenance`, `deactivate`).
+- **Encapsulation & Validation:** `@property` getters and setters protecting `hostname` and `ip_address` (validated via Python's built-in `ipaddress` module), plus a read-only `status`.
+- **Composition:** `Inventory` service managing a collection of `Device` instances with uniqueness checks and defensive copies (`.copy()`).
+- **Modern Python Typing & Contracts:** `DeviceStatus` (`StrEnum`), `InventorySummary` (`@dataclass`), and full type hints throughout.
+- **Custom Exception Hierarchy:** `InventoryError`, `DuplicateDeviceError`, and `DeviceNotFoundError`.
 
 
 ## Project Structure
