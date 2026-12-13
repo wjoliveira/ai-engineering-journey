@@ -8,7 +8,7 @@ RAG, Multi-Agent Systems, and DevOps/SRE.
 
 | Phase | Focus | Status | Project |
 | :--- | :--- | :--- | :--- |
-| Phase 00 | Python OOP, Async, FastAPI, Docker, PostgreSQL | In Progress | [inventory-api](./phase-00-foundations/inventory-api) |
+| Phase 00 | Python OOP, Async, FastAPI, Docker, PostgreSQL | Week 1 | [inventory-api](./phase-00-foundations/inventory-api) |
 | Phase 01 | GenAI Fundamentals & Prompt Engineering | Planned | — |
 | Phase 02 | AI Architecture, LiteLLM & Design Docs | Planned | — |
 | Phase 03 | Agentic Workflow & Spec-Driven Development | Planned | — |
