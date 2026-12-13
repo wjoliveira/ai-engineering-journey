@@ -25,30 +25,18 @@ Core domain layer for a network device inventory system focused on telecom infra
 - **Custom Exception Hierarchy:** `InventoryError`, `DuplicateDeviceError`, and `DeviceNotFoundError`.
 
 
+
 ## Project Structure
-
-
-
 ```text
-
 inventory-api/
-
 ├── main.py
-
 ├── README.md
-
 └── src/
-
-└── inventory/
-
-├── exceptions.py
-
-├── models.py
-
-└── service.py
-
+    └── inventory/
+        ├── exceptions.py
+        ├── models.py
+        └── service.py
 ```
-
 
 
 ## Prerequisites
