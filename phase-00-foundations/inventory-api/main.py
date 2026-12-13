@@ -1,4 +1,5 @@
-from src.inventory.models import Device
+from src.inventory.exceptions import DeviceNotFoundError, DuplicateDeviceError
+from src.inventory.models import Device, DeviceStatus
 from src.inventory.service import Inventory
 
 # Create devices
@@ -21,23 +22,23 @@ for device in inventory.list_all():
 print(inventory.find_by_hostname("router_rj"))
 print(inventory.find_by_hostname("nonexistent"))
 
-print(f"Active: {inventory.list_by_status('active')}")
-print(f"Maintenance: {inventory.list_by_status('maintenance')}")
+print(f"Active: {inventory.list_by_status(DeviceStatus.ACTIVE)}")
+print(f"Maintenance: {inventory.list_by_status(DeviceStatus.MAINTENANCE)}")
 
 # Test business rule validations
 try:
     inventory.add_device(Device(hostname="router_rj", ip_address="10.0.0.5", vendor="Huawei", model="NE40E"))
-except ValueError as e:
+except DuplicateDeviceError as e:
     print(f"Error adding device: {e}")
 
 try:
     inventory.add_device(Device(hostname="router_es", ip_address="10.0.0.2", vendor="Cisco", model="ASR901"))
-except ValueError as e:
+except DuplicateDeviceError as e:
     print(f"Error adding device: {e}")
 
 try:
     inventory.remove_device("router_mg")
-except ValueError as e:
+except DeviceNotFoundError as e:
     print(f"Error removing device: {e}")
 
 try:
@@ -48,3 +49,5 @@ except ValueError as e:
 # Remove device
 inventory.remove_device("router_sp")
 print(f"Devices after removal: {len(inventory)}")
+
+print(f"Inventory summary: {inventory.get_summary()}")

@@ -1,19 +1,33 @@
 import ipaddress
+from dataclasses import dataclass
+from enum import StrEnum
+
+class DeviceStatus(StrEnum):
+    ACTIVE = "active"
+    MAINTENANCE = "maintenance"
+    INACTIVE = "inactive"
+
+
+@dataclass
+class InventorySummary:
+    total: int
+    active: int
+    maintenance: int
+    inactive: int
 
 class Device:
-    VALID_STATUSES = {"active", "maintenance", "inactive"}
 
-    def __init__(self, hostname: str, ip_address: str, vendor: str, model: str, status: str = "active") -> None:
+    def __init__(self, hostname: str, ip_address: str, vendor: str, model: str, status: DeviceStatus = DeviceStatus.ACTIVE) -> None:
         self.hostname = hostname
         self.ip_address = ip_address
         self.vendor = vendor
         self.model = model
-        if status not in self.VALID_STATUSES:
-            raise ValueError(f"Invalid status: {status!r}. Choose from {self.VALID_STATUSES}.")
+        if not isinstance(status, DeviceStatus):
+            raise ValueError(f"Invalid status: {status!r}. Expected a DeviceStatus member.")
         self._status = status
 
     @property
-    def status(self) -> str:
+    def status(self) -> DeviceStatus:
         return self._status
 
     @property
@@ -41,15 +55,15 @@ class Device:
         self._ip_address = cleaned
 
     def activate(self) -> None:
-        self._status = "active"
+        self._status = DeviceStatus.ACTIVE
 
     def set_maintenance(self) -> None:
-        if self._status == "inactive":
+        if self._status == DeviceStatus.INACTIVE:
             raise ValueError("Cannot set an inactive device to maintenance. Activate it first.")
-        self._status = "maintenance"
+        self._status = DeviceStatus.MAINTENANCE
 
     def deactivate(self) -> None:
-        self._status = "inactive"
+        self._status = DeviceStatus.INACTIVE
 
     def summary(self) -> str:
         return f"[{self.status.upper()}] {self.hostname} ({self.ip_address}) - {self.vendor} {self.model}"
