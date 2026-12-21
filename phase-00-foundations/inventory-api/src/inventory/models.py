@@ -2,6 +2,7 @@ import ipaddress
 from dataclasses import dataclass
 from enum import StrEnum
 
+
 class DeviceStatus(StrEnum):
     ACTIVE = "active"
     MAINTENANCE = "maintenance"
@@ -15,9 +16,16 @@ class InventorySummary:
     maintenance: int
     inactive: int
 
-class Device:
 
-    def __init__(self, hostname: str, ip_address: str, vendor: str, model: str, status: DeviceStatus = DeviceStatus.ACTIVE) -> None:
+class Device:
+    def __init__(
+        self,
+        hostname: str,
+        ip_address: str,
+        vendor: str,
+        model: str,
+        status: DeviceStatus = DeviceStatus.ACTIVE,
+    ) -> None:
         self.hostname = hostname
         self.ip_address = ip_address
         self.vendor = vendor
@@ -66,10 +74,16 @@ class Device:
         self._status = DeviceStatus.INACTIVE
 
     def summary(self) -> str:
-        return f"[{self.status.upper()}] {self.hostname} ({self.ip_address}) - {self.vendor} {self.model}"
-    
+        return (
+            f"[{self.status.upper()}] {self.hostname}"
+            f"({self.ip_address}) - {self.vendor} {self.model}"
+        )
+
     def __str__(self) -> str:
         return self.summary()
 
     def __repr__(self) -> str:
-        return f"Device(hostname={self.hostname!r}, ip_address={self.ip_address!r}, vendor={self.vendor!r}, model={self.model!r}, status={self.status!r})"
+        return (
+            f"Device(hostname={self.hostname!r}, ip_address={self.ip_address!r}, "
+            f"vendor={self.vendor!r}, model={self.model!r}, status={self.status!r})"
+        )

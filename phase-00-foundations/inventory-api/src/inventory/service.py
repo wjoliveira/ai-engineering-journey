@@ -9,7 +9,9 @@ class Inventory:
     def add_device(self, device: Device) -> None:
         for existing in self._devices:
             if existing.hostname == device.hostname:
-                raise DuplicateDeviceError(f"Device with hostname '{device.hostname}' already exists.")
+                raise DuplicateDeviceError(
+                    f"Device with hostname '{device.hostname}' already exists."
+                )
             if existing.ip_address == device.ip_address:
                 raise DuplicateDeviceError(f"Device with IP '{device.ip_address}' already exists.")
         self._devices.append(device)
@@ -42,5 +44,5 @@ class Inventory:
             total=len(self),
             active=len(self.list_by_status(DeviceStatus.ACTIVE)),
             maintenance=len(self.list_by_status(DeviceStatus.MAINTENANCE)),
-            inactive=len(self.list_by_status(DeviceStatus.INACTIVE))
+            inactive=len(self.list_by_status(DeviceStatus.INACTIVE)),
         )

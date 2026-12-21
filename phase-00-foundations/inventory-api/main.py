@@ -5,7 +5,9 @@ from src.inventory.service import Inventory
 # Create devices
 router_rj = Device(hostname="router_rj", ip_address="10.0.0.1", vendor="Huawei", model="NE40E")
 router_sp = Device(hostname="router_sp", ip_address="10.0.0.2", vendor="Cisco", model="ASR903")
-switch_core = Device(hostname="switch_core", ip_address="10.0.0.3", vendor="Juniper", model="EX4300")
+switch_core = Device(
+    hostname="switch_core", ip_address="10.0.0.3", vendor="Juniper", model="EX4300"
+)
 router_sp.set_maintenance()
 
 # Populate inventory
@@ -27,12 +29,16 @@ print(f"Maintenance: {inventory.list_by_status(DeviceStatus.MAINTENANCE)}")
 
 # Test business rule validations
 try:
-    inventory.add_device(Device(hostname="router_rj", ip_address="10.0.0.5", vendor="Huawei", model="NE40E"))
+    inventory.add_device(
+        Device(hostname="router_rj", ip_address="10.0.0.5", vendor="Huawei", model="NE40E")
+    )
 except DuplicateDeviceError as e:
     print(f"Error adding device: {e}")
 
 try:
-    inventory.add_device(Device(hostname="router_es", ip_address="10.0.0.2", vendor="Cisco", model="ASR901"))
+    inventory.add_device(
+        Device(hostname="router_es", ip_address="10.0.0.2", vendor="Cisco", model="ASR901")
+    )
 except DuplicateDeviceError as e:
     print(f"Error adding device: {e}")
 

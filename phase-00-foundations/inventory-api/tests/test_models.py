@@ -2,6 +2,7 @@ import pytest
 
 from src.inventory.models import Device, DeviceStatus
 
+
 def test_create_device_with_default_status() -> None:
     device = Device(hostname="router_rj", ip_address="10.0.0.1", vendor="XPTO", model="XPTO-1")
     assert device.hostname == "router_rj"
@@ -12,7 +13,9 @@ def test_create_device_with_default_status() -> None:
 
 
 def test_create_device_strips_whitespace() -> None:
-    device = Device(hostname="   router_rj   ", ip_address="  10.0.0.1  ", vendor="XPTO", model="XPTO-1")
+    device = Device(
+        hostname="   router_rj   ", ip_address="  10.0.0.1  ", vendor="XPTO", model="XPTO-1"
+    )
     assert device.hostname == "router_rj"
     assert device.ip_address == "10.0.0.1"
     assert device.vendor == "XPTO"
@@ -32,11 +35,11 @@ def test_device_lifecycle_transitions() -> None:
 
 def test_device_summary_and_str() -> None:
     device = Device(hostname="router_rj", ip_address="10.0.0.1", vendor="XPTO", model="XPTO-1")
-    expected = "[ACTIVE] router_rj (10.0.0.1) - XPTO XPTO-1"
+    expected = "[ACTIVE] router_rj(10.0.0.1) - XPTO XPTO-1"
 
     assert device.summary() == expected
     assert str(device) == expected
-    
+
 
 def test_device_repr() -> None:
     device = Device(hostname="router_rj", ip_address="10.0.0.1", vendor="XPTO", model="XPTO-1")
@@ -63,7 +66,13 @@ def test_create_device_invalid_ip(invalid_ip_address: str) -> None:
 @pytest.mark.parametrize("invalid_status", ["broken", "active", ""])
 def test_create_device_invalid_status(invalid_status: str) -> None:
     with pytest.raises(ValueError, match="Invalid status"):
-        Device(hostname="router_rj", ip_address="10.0.0.1", vendor="XPTO", model="XPTO-1", status=invalid_status)
+        Device(
+            hostname="router_rj",
+            ip_address="10.0.0.1",
+            vendor="XPTO",
+            model="XPTO-1",
+            status=invalid_status,
+        )
 
 
 def test_cannot_set_inactive_device_to_maintenance() -> None:

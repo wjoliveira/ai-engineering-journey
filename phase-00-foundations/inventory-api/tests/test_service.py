@@ -14,8 +14,20 @@ def empty_inventory() -> Inventory:
 def populated_inventory() -> Inventory:
     inventory = Inventory()
     dev1 = Device(hostname="router_rj", ip_address="10.0.0.1", vendor="XPTO", model="XPTO-1")
-    dev2 = Device(hostname="switch_rj", ip_address="10.0.0.2", vendor="XPTO", model="XPTO-2", status=DeviceStatus.MAINTENANCE)
-    dev3 = Device(hostname="firewall_rj", ip_address="10.0.0.3", vendor="XPTO", model="XPTO-3", status=DeviceStatus.INACTIVE)
+    dev2 = Device(
+        hostname="switch_rj",
+        ip_address="10.0.0.2",
+        vendor="XPTO",
+        model="XPTO-2",
+        status=DeviceStatus.MAINTENANCE,
+    )
+    dev3 = Device(
+        hostname="firewall_rj",
+        ip_address="10.0.0.3",
+        vendor="XPTO",
+        model="XPTO-3",
+        status=DeviceStatus.INACTIVE,
+    )
     inventory.add_device(dev1)
     inventory.add_device(dev2)
     inventory.add_device(dev3)

@@ -1,10 +1,10 @@
-class SupportError(Exception):
+class InventoryError(Exception):
     """Base exception for support domain errors."""
 
 
-class DuplicateDeviceError(SupportError):
+class DuplicateDeviceError(InventoryError):
     """Raise when attempted to register a device that already exists."""
 
 
-class DeviceNotFoundError(SupportError):
+class DeviceNotFoundError(InventoryError):
     """Raise when a device is not found."""
