@@ -88,3 +88,25 @@ def test_list_by_status_and_invalid_status(populated_inventory: Inventory) -> No
 def test_get_summary(populated_inventory: Inventory) -> None:
     summary = populated_inventory.get_summary()
     assert summary == InventorySummary(total=3, active=1, maintenance=1, inactive=1)
+
+
+def test_empty_inventory_summary_and_listing(empty_inventory: Inventory) -> None:
+    assert len(empty_inventory) == 0
+    assert empty_inventory.list_all() == []
+    summary = empty_inventory.get_summary()
+    assert summary == InventorySummary(total=0, active=0, maintenance=0, inactive=0)
+
+
+def test_re_add_removed_device(populated_inventory: Inventory) -> None:
+    populated_inventory.remove_device("router_rj")
+    assert len(populated_inventory) == 2
+
+    device = Device(hostname="router_rj", ip_address="10.0.0.1", vendor="XPTO", model="XPTO-1")
+    populated_inventory.add_device(device)
+    assert len(populated_inventory) == 3
+    assert populated_inventory.find_by_hostname("router_rj") is not None
+
+
+def test_list_by_status_returns_empty_when_no_devices_match(populated_inventory: Inventory) -> None:
+    populated_inventory.remove_device("firewall_rj")
+    assert populated_inventory.list_by_status(DeviceStatus.INACTIVE) == []
