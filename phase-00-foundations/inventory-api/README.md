@@ -23,6 +23,7 @@ Core domain layer for a network device inventory system focused on telecom infra
 - **Composition:** `Inventory` service managing a collection of `Device` instances with uniqueness checks and defensive copies (`.copy()`).
 - **Modern Python Typing & Contracts:** `DeviceStatus` (`StrEnum`), `InventorySummary` (`@dataclass`), and full type hints throughout.
 - **Custom Exception Hierarchy:** `InventoryError`, `DuplicateDeviceError`, and `DeviceNotFoundError`.
+- **Automated Testing & Code Quality:** 31 unit tests with `pytest` (fixtures, `pytest.raises`, `@pytest.mark.parametrize`, and edge cases), 100% test coverage (`pytest-cov`), and linting/formatting enforced with `ruff`.
 
 
 
@@ -30,13 +31,18 @@ Core domain layer for a network device inventory system focused on telecom infra
 ```text
 inventory-api/
 ├── main.py
+├── pyproject.toml
 ├── README.md
-└── src/
-    └── inventory/
-        ├── exceptions.py
-        ├── models.py
-        └── service.py
+├── src/
+│   └── inventory/
+│       ├── exceptions.py
+│       ├── models.py
+│       └── service.py
+└── tests/
+    ├── test_models.py
+    └── test_service.py
 ```
+
 
 
 ## Prerequisites
@@ -44,6 +50,7 @@ inventory-api/
 
 
 Python 3.11+ (required for `enum.StrEnum`)
+
 
 
 ## How to Run
@@ -66,11 +73,33 @@ python main.py
 
 ```
 
+## Testing & Code Quality
 
+Install the development dependencies inside your virtual environment:
+
+```bash
+pip install pytest pytest-cov ruff
+
+```
+
+Run the test suite with coverage:
+
+```bash
+pytest -v --cov=src --cov-report=term-missing
+
+```
+
+Run linting and formatting checks:
+
+```bash
+ruff check .
+ruff format --check .
+```
 
 ## Next Steps
 
-
-
-Add automated unit tests with `pytest` (Week 2).
-Expose the domain layer via FastAPI REST endpoints in upcoming phases.
+- [x] Implement core domain entities, validations, and custom exceptions
+- [x] Add automated unit tests with `pytest` (100% coverage) and code quality checks with `ruff`
+- [ ] Expose the domain as a REST API using **FastAPI** and **Pydantic** schemas
+- [ ] Add a persistence layer (PostgreSQL) and async database operations
+- [ ] Containerize the application with **Docker**
