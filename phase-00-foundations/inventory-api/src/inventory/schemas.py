@@ -26,3 +26,7 @@ class InventorySummaryResponse(BaseModel):
     active: int
     maintenance: int
     inactive: int
+
+
+class DeviceStatusUpdate(BaseModel):
+    status: DeviceStatus
