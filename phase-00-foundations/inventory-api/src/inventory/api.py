@@ -1,6 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
 
-from src.inventory.exceptions import DeviceNotFoundError
+from src.inventory.exceptions import DeviceNotFoundError, DuplicateDeviceError
 from src.inventory.models import Device, DeviceStatus
 from src.inventory.schemas import (
     DeviceCreate,
@@ -14,6 +15,30 @@ app = FastAPI(title="Network Inventory API", version="0.1.0")
 inventory = Inventory()
 
 
+@app.exception_handler(DeviceNotFoundError)
+def device_not_found_handler(_request: Request, exc: DeviceNotFoundError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={"detail": str(exc)},
+    )
+
+
+@app.exception_handler(DuplicateDeviceError)
+def duplicate_device_handler(_request: Request, exc: DuplicateDeviceError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": str(exc)},
+    )
+
+
+@app.exception_handler(ValueError)
+def value_error_handler(_request: Request, exc: ValueError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": str(exc)},
+    )
+
+
 @app.get("/health")
 def health_check() -> dict[str, str]:
     return {"status": "ok"}
@@ -22,7 +47,7 @@ def health_check() -> dict[str, str]:
 @app.post(
     "/devices",
     response_model=DeviceResponse,
-    status_code=201,
+    status_code=status.HTTP_201_CREATED,
 )
 def create_device(payload: DeviceCreate) -> Device:
     device = Device(
@@ -39,7 +64,7 @@ def create_device(payload: DeviceCreate) -> Device:
 @app.get("/devices", response_model=list[DeviceResponse])
 def list_devices(device_status: DeviceStatus | None = None) -> list[Device]:
     if device_status is not None:
-        return inventory.list_devices_by_status(device_status)
+        return inventory.list_by_status(device_status)
     return inventory.list_all()
 
 
@@ -72,6 +97,6 @@ def update_device_status(hostname: str, payload: DeviceStatusUpdate) -> Device:
     return device
 
 
-@app.delete("/devices/{hostname}", status_code=204)
+@app.delete("/devices/{hostname}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_device(hostname: str) -> None:
     inventory.remove_device(hostname)
