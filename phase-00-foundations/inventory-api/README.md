@@ -85,20 +85,20 @@ uvicorn src.inventory.api:app --reload
 
 ```bash
 # Create a device
-curl -X POST [http://127.0.0.1:8000/devices](http://127.0.0.1:8000/devices) \
+curl -X POST http://127.0.0.1:8000/devices \
   -H "Content-Type: application/json" \
   -d '{"hostname":"router_rj","ip_address":"10.0.0.1","vendor":"Cisco","model":"ISR4331","status":"active"}'
 
 # List active devices
-curl "[http://127.0.0.1:8000/devices?device_status=active](http://127.0.0.1:8000/devices?device_status=active)"
+curl http://127.0.0.1:8000/devices?device_status=active
 
 # Update device status
-curl -X PATCH [http://127.0.0.1:8000/devices/router_rj/status](http://127.0.0.1:8000/devices/router_rj/status) \
+curl -X PATCH http://127.0.0.1:8000/devices/router_rj/status \
   -H "Content-Type: application/json" \
   -d '{"status":"maintenance"}'
 
 # Get inventory summary
-curl [http://127.0.0.1:8000/devices/summary](http://127.0.0.1:8000/devices/summary)
+curl http://127.0.0.1:8000/devices/summary
 ```
 
 
