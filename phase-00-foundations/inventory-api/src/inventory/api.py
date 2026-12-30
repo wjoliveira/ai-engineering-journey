@@ -1,18 +1,33 @@
-from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
+from fastapi import Depends, FastAPI, Request, status
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from src.inventory.database import Base, engine, get_db
 from src.inventory.exceptions import DeviceNotFoundError, DuplicateDeviceError
 from src.inventory.models import Device, DeviceStatus
+from src.inventory.repository import PostgresInventoryRepository
 from src.inventory.schemas import (
     DeviceCreate,
     DeviceResponse,
     DeviceStatusUpdate,
     InventorySummaryResponse,
 )
-from src.inventory.service import Inventory
 
-app = FastAPI(title="Network Inventory API", version="0.1.0")
-inventory = Inventory()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+app = FastAPI(title="Network Inventory API", lifespan=lifespan)
+
+
+def get_repository(db: Session = Depends(get_db)) -> PostgresInventoryRepository:
+    return PostgresInventoryRepository(db)
 
 
 @app.exception_handler(DeviceNotFoundError)
@@ -49,7 +64,10 @@ def health_check() -> dict[str, str]:
     response_model=DeviceResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def create_device(payload: DeviceCreate) -> Device:
+def create_device(
+    payload: DeviceCreate,
+    repo: PostgresInventoryRepository = Depends(get_repository),
+) -> Device:
     device = Device(
         hostname=payload.hostname,
         ip_address=payload.ip_address,
@@ -57,46 +75,48 @@ def create_device(payload: DeviceCreate) -> Device:
         model=payload.model,
         status=payload.status,
     )
-    inventory.add_device(device)
-    return device
+    return repo.add_device(device)
 
 
 @app.get("/devices", response_model=list[DeviceResponse])
-def list_devices(device_status: DeviceStatus | None = None) -> list[Device]:
+def list_devices(
+    device_status: DeviceStatus | None = None,
+    repo: PostgresInventoryRepository = Depends(get_repository),
+) -> list[Device]:
     if device_status is not None:
-        return inventory.list_by_status(device_status)
-    return inventory.list_all()
+        return repo.list_by_status(device_status)
+    return repo.list_all()
 
 
 @app.get("/devices/summary", response_model=InventorySummaryResponse)
-def get_summary() -> InventorySummaryResponse:
-    return inventory.get_summary()
+def get_summary(
+    repo: PostgresInventoryRepository = Depends(get_repository),
+) -> InventorySummaryResponse:
+    return repo.get_summary()
 
 
 @app.get("/devices/{hostname}", response_model=DeviceResponse)
-def get_device(hostname: str) -> Device:
-    device = inventory.find_by_hostname(hostname)
+def get_device(
+    hostname: str, repo: PostgresInventoryRepository = Depends(get_repository)
+) -> Device:
+    device = repo.find_by_hostname(hostname)
     if device is None:
         raise DeviceNotFoundError(f"Device '{hostname}' not found")
     return device
 
 
 @app.patch("/devices/{hostname}/status", response_model=DeviceResponse)
-def update_device_status(hostname: str, payload: DeviceStatusUpdate) -> Device:
-    device = inventory.find_by_hostname(hostname)
-    if device is None:
-        raise DeviceNotFoundError(f"Device '{hostname}' not found")
-
-    if payload.status == DeviceStatus.ACTIVE:
-        device.activate()
-    elif payload.status == DeviceStatus.MAINTENANCE:
-        device.set_maintenance()
-    elif payload.status == DeviceStatus.INACTIVE:
-        device.deactivate()
-
-    return device
+def update_device_status(
+    hostname: str,
+    payload: DeviceStatusUpdate,
+    repo: PostgresInventoryRepository = Depends(get_repository),
+) -> Device:
+    return repo.update_status(hostname, payload.status)
 
 
 @app.delete("/devices/{hostname}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_device(hostname: str) -> None:
-    inventory.remove_device(hostname)
+def delete_device(
+    hostname: str,
+    repo: PostgresInventoryRepository = Depends(get_repository),
+) -> None:
+    repo.remove_device(hostname)
