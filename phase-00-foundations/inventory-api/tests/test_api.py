@@ -1,15 +1,37 @@
+from collections.abc import Generator
+
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
-from src.inventory import api
-from src.inventory.service import Inventory
+from src.inventory.api import app
+from src.inventory.database import Base, get_db
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    monkeypatch.setattr(api, "inventory", Inventory())
-    return TestClient(api.app)
+def client() -> Generator[TestClient, None, None]:
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db() -> Generator[Session, None, None]:
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+    Base.metadata.drop_all(bind=engine)
 
 
 def test_health_check(client: TestClient) -> None:
@@ -189,3 +211,7 @@ def test_remove_device(client: TestClient) -> None:
     non_existing_response = client.get("/devices/device1")
     assert non_existing_response.status_code == status.HTTP_404_NOT_FOUND
     assert "detail" in non_existing_response.json()
+
+    delete_non_existing = client.delete("/devices/device1")
+    assert delete_non_existing.status_code == status.HTTP_404_NOT_FOUND
+    assert "detail" in delete_non_existing.json()
