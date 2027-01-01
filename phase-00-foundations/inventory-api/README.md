@@ -1,129 +1,101 @@
 # Network Inventory API
 
-> Part of **Phase 0 – Foundations** in my AI Engineering study roadmap.
+A RESTful API for managing network devices, built with **FastAPI**, **SQLAlchemy 2.0**, and **PostgreSQL**, following Clean Architecture and Repository Pattern principles.
 
-## Overview
+## Architecture & Tech Stack
 
-A RESTful network device inventory API focused on telecom infrastructure, built with **FastAPI**, **Pydantic**, and a decoupled core domain layer in pure Python. This project applies modern Python and clean architecture fundamentals to a real-world networking context—bridging my background in telecom with my transition into Software and AI Engineering.
+- **Python 3.11+** (`StrEnum`, modern type hints)
+- **FastAPI** + **Pydantic** (HTTP layer, schemas, dependency injection)
+- **SQLAlchemy 2.0** + **PostgreSQL 16** (persistence layer via Repository Pattern)
+- **Docker** & **Docker Compose** (containerized API + database with isolated bridge network, healthcheck, and persistent volume)
+- **Pytest** + **SQLite in-memory** (fast, isolated API integration tests using `app.dependency_overrides`)
+- **Ruff** (linting and formatting)
 
-## Key Concepts Applied
-
-- **Object-Oriented Programming:** `Device` entity with lifecycle methods (`activate`, `set_maintenance`, `deactivate`).
-- **Encapsulation & Validation:** `@property` getters and setters protecting `hostname` and `ip_address` (validated via Python's built-in `ipaddress` module), plus a read-only `status`.
-- **Composition:** `Inventory` service managing a collection of `Device` instances with uniqueness checks and defensive copies (`.copy()`).
-- **Modern Python Typing & Contracts:** `DeviceStatus` (`StrEnum`), `InventorySummary` (`@dataclass`), Pydantic schemas (`BaseModel` with `from_attributes=True`), and full type hints throughout.
-- **Custom Exception Hierarchy & Global HTTP Mapping:** `InventoryError`, `DuplicateDeviceError`, and `DeviceNotFoundError` translated into HTTP `404`, `409`, and `422` responses via FastAPI global exception handlers.
-- **Automated Testing & Code Quality:** 40 automated tests (31 unit tests + 9 API integration tests with `TestClient`), 100% test coverage (`pytest-cov`), and linting/formatting enforced with `ruff`.
-
-## Project Structure
+### Project Structure
 
 ```text
 inventory-api/
-├── main.py
-├── pyproject.toml
-├── README.md
-├── src/
-│   └── inventory/
-│       ├── __init__.py
-│       ├── api.py
-│       ├── exceptions.py
-│       ├── models.py
-│       ├── schemas.py
-│       └── service.py
-└── tests/
-    ├── test_api.py
-    ├── test_models.py
-    └── test_service.py
+├── src/inventory/
+│   ├── api.py          # FastAPI routes, lifespan, exception handlers, Depends
+│   ├── database.py     # SQLAlchemy engine, SessionLocal, get_db
+│   ├── db_models.py    # ORM table mapping (devices)
+│   ├── exceptions.py   # Domain exceptions
+│   ├── models.py       # Pure Python domain entity (Device, DeviceStatus)
+│   ├── repository.py   # PostgresInventoryRepository
+│   ├── schemas.py      # Pydantic request/response contracts
+│   └── service.py      # In-memory Inventory reference service
+├── tests/
+│   ├── test_api.py
+│   ├── test_models.py
+│   └── test_service.py
+├── Dockerfile
+├── docker-compose.yml
+├── .env.example
+└── requirements.txt
 ```
 
 ## Prerequisites
 
+- **Docker** and **Docker Compose** (to run the full stack)
+- **Python 3.11+** (optional, for local development and running tests)
 
+## Running with Docker Compose (Recommended)
 
-Python 3.11+ (required for `enum.StrEnum`)
+1. Navigate to the project directory:
+   ```bash
+   cd phase-00-foundations/inventory-api
+   ```
 
+2. Create your local `.env` file from the example:
+   ```bash
+   cp .env.example .env
+   ```
 
+3. Build and start the API and PostgreSQL containers:
+   ```bash
+   docker compose up --build -d
+   ```
 
-## How to Run
+4. Verify both services are running and healthy:
+   ```bash
+   docker compose ps
+   curl http://127.0.0.1:8000/health
+   ```
 
+5. Access the interactive API documentation (Swagger UI):
+   - `http://127.0.0.1:8000/docs`
 
+6. Stop the stack (preserves the `postgres_data` volume):
+   ```bash
+   docker compose down
+   ```
 
-```bash
+## Local Development & Testing
 
-# From the repository root
-cd phase-00-foundations/inventory-api
+1. Create and activate a virtual environment:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   pip install httpx pytest pytest-cov ruff
+   ```
 
-python3 -m venv .venv
-source .venv/bin/activate
+2. Run linting, formatting checks, and the full test suite with coverage:
+   ```bash
+   ruff check . && ruff format --check .
+   pytest --cov=src --cov-report=term-missing -v
+   ```
 
-# Install runtime and development dependencies
-pip install fastapi "uvicorn[standard]" httpx2 pytest pytest-cov ruff
-
-# Start the API server
-uvicorn src.inventory.api:app --reload
-
-```
-
-### Once running, access the interactive Swagger UI documentation at:
-
-- http://127.0.0.1:8000/docs
-
+> **Note:** API tests run against an isolated in-memory SQLite database via FastAPI's `dependency_overrides`, so they execute without requiring a running PostgreSQL container.
 
 ## API Endpoints
 
-| Method | Endpoint | Description | Status Codes |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Health check | `200` |
-| `POST` | `/devices` | Register a new network device | `201`, `409`, `422` |
-| `GET` | `/devices` | List devices (optional `?device_status=`) | `200` |
-| `GET` | `/devices/summary` | Inventory count by status | `200` |
-| `GET` | `/devices/{hostname}` | Get a single device by hostname | `200`, `404` |
-| `PATCH` | `/devices/{hostname}/status` | Update device lifecycle status | `200`, `404`, `422` |
-| `DELETE` | `/devices/{hostname}` | Remove a device from inventory | `204`, `404` |
-
-### Example Usage (curl)
-
-```bash
-# Create a device
-curl -X POST http://127.0.0.1:8000/devices \
-  -H "Content-Type: application/json" \
-  -d '{"hostname":"router_rj","ip_address":"10.0.0.1","vendor":"Cisco","model":"ISR4331","status":"active"}'
-
-# List active devices
-curl http://127.0.0.1:8000/devices?device_status=active
-
-# Update device status
-curl -X PATCH http://127.0.0.1:8000/devices/router_rj/status \
-  -H "Content-Type: application/json" \
-  -d '{"status":"maintenance"}'
-
-# Get inventory summary
-curl http://127.0.0.1:8000/devices/summary
-```
-
-
-## Testing & Code Quality
-
-
-Run the test suite with coverage:
-
-```bash
-pytest -v --cov=src --cov-report=term-missing
-
-```
-
-Run linting and formatting checks:
-
-```bash
-ruff check .
-ruff format --check .
-```
-
-
-## Next Steps
-
-- [x] Implement core domain entities, validations, and custom exceptions
-- [x] Add automated unit tests with `pytest` (100% coverage) and code quality checks with `ruff`
-- [x] Expose the domain as a REST API using **FastAPI** and **Pydantic** schemas
-- [ ] Add a persistence layer (PostgreSQL) and async database operations
-- [ ] Containerize the application with **Docker**
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Health check |
+| `POST` | `/devices` | Register a new network device |
+| `GET` | `/devices` | List all devices (optional `?device_status=active\|maintenance\|inactive`) |
+| `GET` | `/devices/summary` | Get device counts by status |
+| `GET` | `/devices/{hostname}` | Retrieve a device by hostname |
+| `PATCH` | `/devices/{hostname}/status` | Update device lifecycle status |
+| `DELETE` | `/devices/{hostname}` | Remove a device from inventory |
