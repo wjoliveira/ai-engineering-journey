@@ -1,4 +1,5 @@
 # Network Inventory API
+![CI - Inventory API](https://github.com/wjoliveira/ai-engineering-journey/actions/workflows/ci.yml/badge.svg)
 
 A RESTful API for managing network devices, built with **FastAPI**, **SQLAlchemy 2.0**, and **PostgreSQL**, following Clean Architecture and Repository Pattern principles.
 
